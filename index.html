@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediaHub — Website Multimedia Interaktif</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap"
+        rel="stylesheet" />
+
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+    <div id="alert-container"></div>
+
+    <div class="modal-overlay" id="video-modal" onclick="handleModalBgClick(event,'video-modal')">
+        <div class="modal-box" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="modal-title">Video</div>
+                <button class="modal-close" onclick="closeVideoModal()">✕</button>
+            </div>
+            <div class="yt-frame-wrap">
+                <iframe id="yt-iframe" src="" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+            </div>
+            <div id="modal-channel" class="modal-subtitle"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="img-modal" onclick="handleModalBgClick(event,'img-modal')">
+        <div class="modal-box-sm" onclick="event.stopPropagation()">
+            <button class="modal-close" style="float:right" onclick="closeImgModal()">✕</button>
+            <div id="img-modal-icon" class="large-icon">🌄</div>
+            <div id="img-modal-title" class="modal-title-bold"></div>
+            <div id="img-modal-desc" class="modal-description"></div>
+            <div class="tag-container">
+                <span class="tag tag-purple">HD Quality</span>
+                <span class="tag tag-teal">Nature</span>
+                <span class="tag tag-pink">Featured</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="app">
+        <header class="site-header">
+            <div class="logo">Media<span>Hub</span></div>
+            <nav class="nav">
+                <button class="nav-btn active" onclick="switchTab('audio')">Audio</button>
+                <button class="nav-btn" onclick="switchTab('video')">Video</button>
+                <button class="nav-btn" onclick="switchTab('gallery')">Galeri</button>
+            </nav>
+        </header>
+
+        <section class="hero">
+            <div class="hero-text">
+                <h1>Jelajahi Dunia <em>Multimedia</em> Interaktif</h1>
+                <p>Nikmati musik, tonton video, dan jelajahi galeri gambar — semua dalam satu tempat yang indah.</p>
+                <div class="hero-tags">
+                    <span class="tag tag-purple">Audio Player</span>
+                    <span class="tag tag-pink">YouTube Video</span>
+                    <span class="tag tag-teal">Image Gallery</span>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="visual-ring ring1">
+                    <div class="ring-dot rd1"></div>
+                </div>
+                <div class="visual-ring ring2">
+                    <div class="ring-dot rd2"></div>
+                </div>
+                <div class="visual-ring ring3">
+                    <div class="ring-dot rd3"></div>
+                </div>
+                <div class="center-icon">🎵</div>
+            </div>
+        </section>
+
+        <div class="section-tabs">
+            <div class="tabs">
+                <button class="tab-btn active" id="tab-audio" onclick="switchTab('audio')">🎵 Audio</button>
+                <button class="tab-btn" id="tab-video" onclick="switchTab('video')">▶ Video</button>
+                <button class="tab-btn" id="tab-gallery" onclick="switchTab('gallery')">🖼 Galeri</button>
+            </div>
+        </div>
+
+        <main class="section tab-panel active" id="panel-audio">
+            <div class="section-title">Musik Pilihan</div>
+            <div class="audio-player">
+                <div class="track-card" id="tc0" onclick="selectTrack(0)">
+                    <div class="playing-badge">PLAYING</div>
+                    <div class="track-art art-purple">🎸</div>
+                    <div class="track-title">Midnight Groove</div>
+                    <div class="track-meta">Electronic • 4:32</div>
+                </div>
+                <div class="track-card" id="tc1" onclick="selectTrack(1)">
+                    <div class="playing-badge">PLAYING</div>
+                    <div class="track-art art-pink">🎹</div>
+                    <div class="track-title">Ocean Dreams</div>
+                    <div class="track-meta">Ambient • 5:18</div>
+                </div>
+                <div class="now-playing">
+                    <div class="np-info">
+                        <div class="np-art" id="np-art">🎸</div>
+                        <div>
+                            <div class="np-title" id="np-title">Midnight Groove</div>
+                            <div class="np-artist" id="np-artist">Electronic • 4:32</div>
+                        </div>
+                    </div>
+                    <div class="waveform" id="waveform"></div>
+                    <div class="progress-bar-wrap" onclick="seekTo(event)">
+                        <div class="progress-bar-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="time-row">
+                        <span id="time-cur">0:00</span>
+                        <span id="time-tot">4:32</span>
+                    </div>
+                    <div class="audio-controls">
+                        <button class="ctrl-btn" onclick="prevTrack()">⏮</button>
+                        <button class="ctrl-btn" onclick="toggleShuffle()" id="shuffle-btn">⇄</button>
+                        <button class="ctrl-btn play-main" onclick="togglePlay()" id="main-play-btn">▶</button>
+                        <button class="ctrl-btn" onclick="toggleRepeat()" id="repeat-btn">↺</button>
+                        <button class="ctrl-btn" onclick="nextTrack()">⏭</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <section class="section tab-panel" id="panel-video">
+            <div class="section-title">Video YouTube</div>
+            <div class="video-grid">
+                <div class="video-card" onclick="openVideo('dQw4w9WgXcQ','Never Gonna Give You Up','Rick Astley')">
+                    <div class="video-thumb thumb-purple">
+                        🎤 <div class="yt-overlay">
+                            <div class="play-circle">▶</div>
+                        </div>
+                    </div>
+                    <div class="video-info">
+                        <div class="video-title">Never Gonna Give You Up</div>
+                        <div class="video-channel">Rick Astley</div>
+                        <div class="video-badge">YouTube</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section tab-panel" id="panel-gallery">
+            <div class="section-title">Galeri Foto</div>
+            <div class="gallery-grid">
+                <div class="gallery-item featured" onclick="openImg('🌄','Senja di Pegunungan','Pemandangan indah')">
+                    🌄 <div class="img-overlay">
+                        <div class="img-label">Senja di Pegunungan</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
