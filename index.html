@@ -18,29 +18,43 @@
 
     <div id="alert-container"></div>
 
-    <div class="modal-overlay" id="video-modal" onclick="handleModalBgClick(event,'video-modal')">
-        <div class="modal-box" onclick="event.stopPropagation()">
-            <div class="modal-header">
-                <div class="modal-title" id="modal-title">Video</div>
-                <button class="modal-close" onclick="closeVideoModal()">✕</button>
+    <div class="modal-overlay" id="img-modal" onclick="handleModalBgClick(event,'img-modal')">
+        <button class="modal-close-outer" onclick="closeImgModal()">✕</button>
+
+        <div class="modal-card-detail" onclick="event.stopPropagation()">
+            <div class="modal-image-wrapper">
+                <div id="img-modal-content" style="width:100%; height:100%;"></div>
             </div>
-            <div class="yt-frame-wrap">
-                <iframe id="yt-iframe" src="" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+
+            <div class="modal-info-wrapper">
+                <h2 id="img-modal-title" class="modal-title-large"></h2>
+                <p id="img-modal-desc" class="modal-text-description"></p>
+
+                <div class="hero-tags"> <span class="tag tag-purple">HD Quality</span>
+                    <span class="tag tag-teal">Nature</span>
+                    <span class="tag tag-pink">Featured</span>
+                </div>
             </div>
-            <div id="modal-channel" class="modal-subtitle"></div>
         </div>
     </div>
 
     <div class="modal-overlay" id="img-modal" onclick="handleModalBgClick(event,'img-modal')">
-        <div class="modal-box-sm" onclick="event.stopPropagation()">
-            <button class="modal-close" style="float:right" onclick="closeImgModal()">✕</button>
-            <div id="img-modal-icon" class="large-icon">🌄</div>
-            <div id="img-modal-title" class="modal-title-bold"></div>
-            <div id="img-modal-desc" class="modal-description"></div>
-            <div class="tag-container">
-                <span class="tag tag-purple">HD Quality</span>
-                <span class="tag tag-teal">Nature</span>
-                <span class="tag tag-pink">Featured</span>
+        <button class="modal-close-outer" onclick="closeImgModal()">✕</button>
+
+        <div class="modal-card-detail" onclick="event.stopPropagation()">
+            <div class="modal-image-wrapper">
+                <div id="img-modal-content"></div>
+            </div>
+
+            <div class="modal-info-wrapper">
+                <h2 id="img-modal-title" class="modal-title-large"></h2>
+                <p id="img-modal-desc" class="modal-text-description"></p>
+
+                <div class="tag-container-detail">
+                    <span class="tag-pill tag-purple">HD Quality</span>
+                    <span class="tag-pill tag-teal">Nature</span>
+                    <span class="tag-pill tag-pink">Featured</span>
+                </div>
             </div>
         </div>
     </div>
@@ -90,18 +104,34 @@
         <main class="section tab-panel active" id="panel-audio">
             <div class="section-title">Musik Pilihan</div>
             <div class="audio-player">
-                <div class="track-card" id="tc0" onclick="selectTrack(0)">
-                    <div class="playing-badge">PLAYING</div>
-                    <div class="track-art art-purple">🎸</div>
-                    <div class="track-title">Midnight Groove</div>
-                    <div class="track-meta">Electronic • 4:32</div>
+                <div class="track-list"
+                    style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                    <div class="track-card" id="tc0" onclick="selectTrack(0)">
+                        <div class="playing-badge">PLAYING</div>
+                        <div class="track-art art-purple">🎸</div>
+                        <div class="track-title">Midnight Groove</div>
+                        <div class="track-meta">Electronic • 4:32</div>
+                    </div>
+                    <div class="track-card" id="tc1" onclick="selectTrack(1)">
+                        <div class="playing-badge">PLAYING</div>
+                        <div class="track-art art-pink">🎹</div>
+                        <div class="track-title">Ocean Dreams</div>
+                        <div class="track-meta">Ambient • 5:18</div>
+                    </div>
+                    <div class="track-card" id="tc2" onclick="selectTrack(2)">
+                        <div class="playing-badge">PLAYING</div>
+                        <div class="track-art art-teal">🥁</div>
+                        <div class="track-title">Urban Pulse</div>
+                        <div class="track-meta">Hip Hop • 3:45</div>
+                    </div>
+                    <div class="track-card" id="tc3" onclick="selectTrack(3)">
+                        <div class="playing-badge">PLAYING</div>
+                        <div class="track-art art-orange">🎷</div>
+                        <div class="track-title">Jazz Nights</div>
+                        <div class="track-meta">Jazz • 6:02</div>
+                    </div>
                 </div>
-                <div class="track-card" id="tc1" onclick="selectTrack(1)">
-                    <div class="playing-badge">PLAYING</div>
-                    <div class="track-art art-pink">🎹</div>
-                    <div class="track-title">Ocean Dreams</div>
-                    <div class="track-meta">Ambient • 5:18</div>
-                </div>
+
                 <div class="now-playing">
                     <div class="np-info">
                         <div class="np-art" id="np-art">🎸</div>
@@ -132,33 +162,49 @@
         <section class="section tab-panel" id="panel-video">
             <div class="section-title">Video YouTube</div>
             <div class="video-grid">
-                <div class="video-card" onclick="openVideo('dQw4w9WgXcQ','Never Gonna Give You Up','Rick Astley')">
+                <div class="video-card" onclick="openVideo('wCQohfT6Q78', 'Harleys In Hawaii', 'Katy Perry')">
                     <div class="video-thumb thumb-purple">
-                        🎤 <div class="yt-overlay">
+                        🎤
+                        <div class="yt-overlay">
                             <div class="play-circle">▶</div>
                         </div>
                     </div>
                     <div class="video-info">
-                        <div class="video-title">Never Gonna Give You Up</div>
-                        <div class="video-channel">Rick Astley</div>
+                        <div class="video-title">Harleys In Hawaii</div>
+                        <div class="video-channel">Katy Perry</div>
                         <div class="video-badge">YouTube</div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section class="section tab-panel" id="panel-gallery">
-            <div class="section-title">Galeri Foto</div>
-            <div class="gallery-grid">
-                <div class="gallery-item featured" onclick="openImg('🌄','Senja di Pegunungan','Pemandangan indah')">
-                    🌄 <div class="img-overlay">
-                        <div class="img-label">Senja di Pegunungan</div>
+        <div id="video-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h3 id="modal-title">Judul Video</h3>
+                        <small id="modal-channel" style="opacity: 0.7;"></small>
                     </div>
+                    <button class="close-btn" onclick="closeVideoModal()">&times;</button>
+                </div>
+                <div class="video-container">
+                    <iframe id="yt-iframe" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+
+        <section class="section tab-panel" id="panel-gallery">
+            <div class="gallery-item featured"
+                onclick="openImg('pegunungan senja.jpg','Senja di Pegunungan','Pemandangan indah')">
+                <img src="pegunungan senja.jpg" alt="Senja di Pegunungan"
+                    style="width: 100%; height: 100%; object-fit: cover;">
+                <div class="img-overlay">
+                    <div class="img-label">Senja di Pegunungan</div>
                 </div>
             </div>
         </section>
-    </div>
 
+    </div>
     <script src="script.js"></script>
 </body>
 

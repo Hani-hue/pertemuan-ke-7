@@ -1,22 +1,52 @@
 /* ============================================================
-   DATA & STATE
+    DATA & STATE
 ============================================================ */
 const tracks = [
-    { title: 'Midnight Groove', meta: 'Electronic • 4:32', art: '🎸', bg: 'rgba(124,106,247,0.2)', dur: 272 },
-    { title: 'Ocean Dreams', meta: 'Ambient • 5:18', art: '🎹', bg: 'rgba(247,106,140,0.2)', dur: 318 },
-    { title: 'Urban Pulse', meta: 'Hip Hop • 3:45', art: '🥁', bg: 'rgba(106,247,200,0.2)', dur: 225 },
-    { title: 'Jazz Nights', meta: 'Jazz • 6:02', art: '🎷', bg: 'rgba(247,170,50,0.2)', dur: 362 },
+    {
+        title: 'Midnight Groove',
+        meta: 'Electronic • 4:32',
+        art: '🎸',
+        bg: 'rgba(124,106,247,0.2)',
+        dur: 272,
+        url: 'Midnight_Electronic_Groove_FULL_SONG_MusicGPT.mp3'
+    },
+    {
+        title: 'Ocean Dreams',
+        meta: 'Ambient • 5:18',
+        art: '🎹',
+        bg: 'rgba(247,106,140,0.2)',
+        dur: 318,
+        url: 'dream-protocol-the-breath-of-the-ocean-ambient-soundscape-135352.mp3'
+    },
+    {
+        title: 'Urban Pulse',
+        meta: 'Hip Hop • 3:45',
+        art: '🥁',
+        bg: 'rgba(106,247,200,0.2)',
+        dur: 225,
+        url: 'hoggyart-urban-pulse-205943.mp3'
+    },
+    {
+        title: 'Jazz Nights',
+        meta: 'Jazz • 6:02',
+        art: '🎷',
+        bg: 'rgba(247,170,50,0.2)',
+        dur: 362,
+        url: 'atlasaudio-jazz-490623.mp3'
+    },
 ];
 
 let curTrack = 0;
 let isPlaying = false;
-let progress = 0;
 let timer = null;
 let shuffle = false;
 let repeat = false;
 
+// Objek Audio Global
+const audio = new Audio();
+
 /* ============================================================
-   SISTEM ALERT KUSTOM
+    SISTEM ALERT KUSTOM
 ============================================================ */
 const ALERT_ICONS = { success: '✅', error: '❌', info: '💡', warning: '⚠️' };
 
@@ -54,7 +84,7 @@ function dismissAlert(el) {
 }
 
 /* ============================================================
-   AUDIO PLAYER LOGIC
+    AUDIO PLAYER LOGIC
 ============================================================ */
 function buildWaveform() {
     const wf = document.getElementById('waveform');
@@ -69,142 +99,209 @@ function buildWaveform() {
     }
 }
 
-function updateWaveform() {
-    const pct = progress / tracks[curTrack].dur;
-    const active = Math.floor(pct * 40);
+function updateProgressUI() {
+    const dur = audio.duration || tracks[curTrack].dur;
+    const cur = audio.currentTime || 0;
+    const pct = (cur / dur * 100).toFixed(1);
+
+    const fill = document.getElementById('progress-fill');
+    const timeCur = document.getElementById('time-cur');
+
+    if (fill) fill.style.width = pct + '%';
+    if (timeCur) timeCur.textContent = fmtTime(cur);
+
+    // Update Waveform
+    const activeBar = Math.floor((cur / dur) * 40);
     for (let i = 0; i < 40; i++) {
         const b = document.getElementById('wb' + i);
-        if (b) b.classList.toggle('active', i <= active);
+        if (b) b.classList.toggle('active', i <= activeBar);
     }
 }
 
 function fmtTime(s) {
+    if (isNaN(s)) return "0:00";
     return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + Math.floor(s % 60);
 }
 
 function selectTrack(i) {
-    document.getElementById('tc' + curTrack).classList.remove('playing');
-    curTrack = i;
-    progress = 0;
-    document.getElementById('tc' + curTrack).classList.add('playing');
+    // Reset status kartu
+    document.querySelectorAll('.track-card').forEach(c => c.classList.remove('playing'));
 
+    curTrack = i;
     const t = tracks[i];
+
+    // Update UI kartu
+    const selectedCard = document.getElementById('tc' + i);
+    if (selectedCard) selectedCard.classList.add('playing');
+
+    // Update UI Player Utama
     document.getElementById('np-art').textContent = t.art;
     document.getElementById('np-art').style.background = t.bg;
     document.getElementById('np-title').textContent = t.title;
     document.getElementById('np-artist').textContent = t.meta;
     document.getElementById('time-tot').textContent = fmtTime(t.dur);
 
+    // Load Audio
+    audio.src = t.url;
     buildWaveform();
-    updateProgress();
+    updateProgressUI();
 
     showAlert('info', 'Track Dipilih', `Memutar "${t.title}"`);
-    if (!isPlaying) togglePlay();
-}
 
-function updateProgress() {
-    const dur = tracks[curTrack].dur;
-    const pct = (progress / dur * 100).toFixed(1);
-    document.getElementById('progress-fill').style.width = pct + '%';
-    document.getElementById('time-cur').textContent = fmtTime(Math.floor(progress));
-    updateWaveform();
+    // Jika sebelumnya sedang main, langsung play lagu baru
+    if (isPlaying) {
+        audio.play().catch(e => console.log("Autoplay blocked"));
+    }
 }
 
 function togglePlay() {
-    isPlaying = !isPlaying;
     const btn = document.getElementById('main-play-btn');
+    if (!audio.src || audio.src === "") {
+        audio.src = tracks[curTrack].url;
+    }
 
-    if (isPlaying) {
-        btn.textContent = '⏸';
-        showAlert('success', 'Musik Diputar', `"${tracks[curTrack].title}" sedang diputar`);
-        timer = setInterval(() => {
-            progress += 0.5;
-            if (progress >= tracks[curTrack].dur) {
-                if (repeat) { progress = 0; }
-                else nextTrack();
-            }
-            updateProgress();
-        }, 500);
+    if (audio.paused) {
+        audio.play().then(() => {
+            isPlaying = true;
+            btn.textContent = '⏸';
+            timer = setInterval(updateProgressUI, 500);
+            showAlert('success', 'Musik Diputar', `"${tracks[curTrack].title}" sedang diputar`);
+        }).catch(() => {
+            showAlert('error', 'Gagal', 'Klik layar dulu untuk memutar audio!');
+        });
     } else {
+        audio.pause();
+        isPlaying = false;
         btn.textContent = '▶';
+        if (timer) clearInterval(timer);
         showAlert('warning', 'Musik Dijeda', `"${tracks[curTrack].title}" dijeda`);
-        clearInterval(timer);
     }
 }
 
 function nextTrack() {
-    clearInterval(timer);
-    isPlaying = false;
-    const idx = shuffle
-        ? Math.floor(Math.random() * tracks.length)
-        : (curTrack + 1) % tracks.length;
-    showAlert('info', 'Track Berikutnya', `Beralih ke "${tracks[idx].title}"`);
+    let idx = shuffle ? Math.floor(Math.random() * tracks.length) : (curTrack + 1) % tracks.length;
     selectTrack(idx);
 }
 
 function prevTrack() {
-    clearInterval(timer);
-    isPlaying = false;
-    const idx = (curTrack - 1 + tracks.length) % tracks.length;
-    showAlert('info', 'Track Sebelumnya', `Kembali ke "${tracks[idx].title}"`);
+    let idx = (curTrack - 1 + tracks.length) % tracks.length;
     selectTrack(idx);
 }
 
 function toggleShuffle() {
     shuffle = !shuffle;
-    document.getElementById('shuffle-btn').style.color = shuffle ? 'var(--accent)' : '';
+    document.getElementById('shuffle-btn').style.color = shuffle ? '#7c6af7' : '';
     showAlert(shuffle ? 'success' : 'info', shuffle ? 'Shuffle Aktif' : 'Shuffle Nonaktif', shuffle ? 'Urutan putar diacak' : 'Kembali ke urutan normal');
 }
 
 function toggleRepeat() {
     repeat = !repeat;
-    document.getElementById('repeat-btn').style.color = repeat ? 'var(--accent)' : '';
+    document.getElementById('repeat-btn').style.color = repeat ? '#7c6af7' : '';
     showAlert(repeat ? 'success' : 'info', repeat ? 'Repeat Aktif' : 'Repeat Nonaktif', repeat ? 'Track akan diulang terus' : 'Mode pengulangan dimatikan');
 }
+
+// Otomatis ke lagu berikutnya jika selesai
+audio.onended = () => {
+    if (repeat) {
+        audio.play();
+    } else {
+        nextTrack();
+    }
+};
 
 function seekTo(e) {
     const rect = e.currentTarget.getBoundingClientRect();
     const pct = (e.clientX - rect.left) / rect.width;
-    progress = pct * tracks[curTrack].dur;
-    updateProgress();
-    showAlert('info', 'Seek', 'Posisi diubah ke ' + fmtTime(Math.floor(progress)));
+    if (audio.duration) {
+        audio.currentTime = pct * audio.duration;
+        updateProgressUI();
+    }
 }
 
 /* ============================================================
-   TABS, VIDEO, & GALLERY MODALS
+    TABS, VIDEO, & GALLERY MODALS
 ============================================================ */
 function switchTab(name) {
-    ['audio', 'video', 'gallery'].forEach(t => {
-        document.getElementById('panel-' + t).classList.toggle('active', t === name);
-        document.getElementById('tab-' + t).classList.toggle('active', t === name);
+    const tabs = ['audio', 'video', 'gallery'];
+    tabs.forEach(t => {
+        const panel = document.getElementById('panel-' + t);
+        const tabBtn = document.getElementById('tab-' + t);
+        if (panel) panel.classList.toggle('active', t === name);
+        if (tabBtn) tabBtn.classList.toggle('active', t === name);
     });
+
     document.querySelectorAll('.nav-btn').forEach((b, i) => {
-        b.classList.toggle('active', ['audio', 'video', 'gallery'][i] === name);
+        b.classList.toggle('active', tabs[i] === name);
     });
+
     const labels = { audio: '🎵 Audio Player', video: '▶ Video YouTube', gallery: '🖼 Galeri Foto' };
     showAlert('info', 'Tab Diganti', `Membuka ${labels[name]}`);
 }
 
 function openVideo(id, title, channel) {
-    document.getElementById('modal-title').textContent = title;
-    document.getElementById('modal-channel').textContent = 'Saluran: ' + channel;
-    document.getElementById('yt-iframe').src = `https://www.youtube.com/embed/${id}?autoplay=1`;
-    document.getElementById('video-modal').classList.add('open');
-    showAlert('success', 'Video Dibuka', `"${title}" siap ditonton!`);
+    const modal = document.getElementById('video-modal');
+    const iframe = document.getElementById('yt-iframe');
+    const mTitle = document.getElementById('modal-title');
+    const mChannel = document.getElementById('modal-channel');
+
+    if (modal && iframe) {
+        mTitle.textContent = title;
+        mChannel.textContent = 'Saluran: ' + channel;
+
+        // Memasukkan ID video ke URL embed
+        iframe.src = `https://www.youtube.com/embed/${id}?autoplay=1&rel=0`;
+
+        // Menampilkan modal
+        modal.classList.add('open');
+
+        // Alert sukses (jika ada fungsinya)
+        if (typeof showAlert === 'function') {
+            showAlert('success', 'Video Dibuka', `"${title}" siap ditonton!`);
+        }
+    }
 }
 
 function closeVideoModal() {
-    document.getElementById('yt-iframe').src = '';
+    const modal = document.getElementById('video-modal');
+    const iframe = document.getElementById('yt-iframe');
+
+    if (modal) {
+        modal.classList.remove('open');
+        iframe.src = ''; // Penting: supaya suara video berhenti saat ditutup
+    }
+}
+
+function closeVideoModal() {
+    const iframe = document.getElementById('yt-iframe');
+    const videoModal = document.getElementById('video-modal');
+
+    if (iframe) iframe.src = ''; // Stop video saat modal ditutup
+
+    if (videoModal) {
+        videoModal.classList.remove('open');
+        videoModal.style.display = 'none';
+    }
+}
+
+function closeVideoModal() {
+    const iframe = document.getElementById('yt-iframe');
+    if (iframe) iframe.src = '';
     document.getElementById('video-modal').classList.remove('open');
     showAlert('info', 'Video Ditutup', 'Player YouTube dimatikan');
 }
 
-function openImg(icon, title, desc) {
-    document.getElementById('img-modal-icon').textContent = icon;
-    document.getElementById('img-modal-title').textContent = title;
-    document.getElementById('img-modal-desc').textContent = desc;
-    document.getElementById('img-modal').classList.add('open');
-    showAlert('success', 'Foto Dibuka', `Melihat "${title}"`);
+function openImg(imgSrc, title, desc) {
+    const modal = document.getElementById('img-modal');
+    const modalIcon = document.getElementById('img-modal-icon');
+    const modalTitle = document.getElementById('img-modal-title');
+    const modalDesc = document.getElementById('img-modal-desc');
+
+    // Ganti emoji/icon dengan tag img
+    modalIcon.innerHTML = `<img src="${imgSrc}" style="width:100%; border-radius:12px;">`;
+    modalTitle.innerText = title;
+    modalDesc.innerText = desc;
+
+    modal.classList.add('active');
 }
 
 function closeImgModal() {
@@ -220,11 +317,21 @@ function handleModalBgClick(event, modalId) {
 }
 
 /* ============================================================
-   INITIALIZATION
+    INITIALIZATION
 ============================================================ */
 window.onload = () => {
     buildWaveform();
+    const t = tracks[0];
+    const titleEl = document.getElementById('np-title');
+    const artistEl = document.getElementById('np-artist');
+    const totEl = document.getElementById('time-tot');
+
+    if (titleEl) titleEl.textContent = t.title;
+    if (artistEl) artistEl.textContent = t.meta;
+    if (totEl) totEl.textContent = fmtTime(t.dur);
+
     const firstTrack = document.getElementById('tc0');
     if (firstTrack) firstTrack.classList.add('playing');
+
     setTimeout(() => showAlert('success', 'Selamat Datang!', 'MediaHub siap digunakan 🎉'), 600);
 };
