@@ -42,7 +42,6 @@ let timer = null;
 let shuffle = false;
 let repeat = false;
 
-// Objek Audio Global
 const audio = new Audio();
 
 /* ============================================================
@@ -67,7 +66,6 @@ function showAlert(type, title, msg, duration = 3500) {
         <div class="alert-progress" style="width:100%"></div>
     `;
     container.appendChild(el);
-
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
 
     const prog = el.querySelector('.alert-progress');
@@ -110,7 +108,6 @@ function updateProgressUI() {
     if (fill) fill.style.width = pct + '%';
     if (timeCur) timeCur.textContent = fmtTime(cur);
 
-    // Update Waveform
     const activeBar = Math.floor((cur / dur) * 40);
     for (let i = 0; i < 40; i++) {
         const b = document.getElementById('wb' + i);
@@ -124,31 +121,25 @@ function fmtTime(s) {
 }
 
 function selectTrack(i) {
-    // Reset status kartu
     document.querySelectorAll('.track-card').forEach(c => c.classList.remove('playing'));
-
     curTrack = i;
     const t = tracks[i];
 
-    // Update UI kartu
     const selectedCard = document.getElementById('tc' + i);
     if (selectedCard) selectedCard.classList.add('playing');
 
-    // Update UI Player Utama
     document.getElementById('np-art').textContent = t.art;
     document.getElementById('np-art').style.background = t.bg;
     document.getElementById('np-title').textContent = t.title;
     document.getElementById('np-artist').textContent = t.meta;
     document.getElementById('time-tot').textContent = fmtTime(t.dur);
 
-    // Load Audio
     audio.src = t.url;
     buildWaveform();
     updateProgressUI();
 
     showAlert('info', 'Track Dipilih', `Memutar "${t.title}"`);
 
-    // Jika sebelumnya sedang main, langsung play lagu baru
     if (isPlaying) {
         audio.play().catch(e => console.log("Autoplay blocked"));
     }
@@ -188,25 +179,9 @@ function prevTrack() {
     selectTrack(idx);
 }
 
-function toggleShuffle() {
-    shuffle = !shuffle;
-    document.getElementById('shuffle-btn').style.color = shuffle ? '#7c6af7' : '';
-    showAlert(shuffle ? 'success' : 'info', shuffle ? 'Shuffle Aktif' : 'Shuffle Nonaktif', shuffle ? 'Urutan putar diacak' : 'Kembali ke urutan normal');
-}
-
-function toggleRepeat() {
-    repeat = !repeat;
-    document.getElementById('repeat-btn').style.color = repeat ? '#7c6af7' : '';
-    showAlert(repeat ? 'success' : 'info', repeat ? 'Repeat Aktif' : 'Repeat Nonaktif', repeat ? 'Track akan diulang terus' : 'Mode pengulangan dimatikan');
-}
-
-// Otomatis ke lagu berikutnya jika selesai
 audio.onended = () => {
-    if (repeat) {
-        audio.play();
-    } else {
-        nextTrack();
-    }
+    if (repeat) audio.play();
+    else nextTrack();
 };
 
 function seekTo(e) {
@@ -221,92 +196,108 @@ function seekTo(e) {
 /* ============================================================
     TABS, VIDEO, & GALLERY MODALS
 ============================================================ */
+
 function switchTab(name) {
     const tabs = ['audio', 'video', 'gallery'];
+
     tabs.forEach(t => {
         const panel = document.getElementById('panel-' + t);
         const tabBtn = document.getElementById('tab-' + t);
-        if (panel) panel.classList.toggle('active', t === name);
+        const navBtn = document.querySelector(`.nav-btn[onclick="switchTab('${t}')"]`);
+
+        if (panel) {
+            if (t === name) {
+                panel.style.display = 'block'; // Benar-benar memisahkan panel
+                panel.classList.add('active');
+            } else {
+                panel.style.display = 'none'; // Sembunyikan panel yang tidak aktif
+                panel.classList.remove('active');
+            }
+        }
         if (tabBtn) tabBtn.classList.toggle('active', t === name);
+        if (navBtn) navBtn.classList.toggle('active', t === name);
     });
 
-    document.querySelectorAll('.nav-btn').forEach((b, i) => {
-        b.classList.toggle('active', tabs[i] === name);
-    });
-
-    const labels = { audio: '🎵 Audio Player', video: '▶ Video YouTube', gallery: '🖼 Galeri Foto' };
+    const labels = { audio: '🎵 Audio Player', video: '▶ Video Lokal', gallery: '🖼 Galeri Foto' };
     showAlert('info', 'Tab Diganti', `Membuka ${labels[name]}`);
+
+    // Hentikan video jika pindah ke tab lain
+    const localPlayer = document.getElementById('local-video-player');
+    if (name !== 'video' && localPlayer) {
+        localPlayer.pause();
+    }
 }
 
-function openVideo(id, title, channel) {
+function openLocalVideo(path, title, artist) {
     const modal = document.getElementById('video-modal');
+    const localPlayer = document.getElementById('local-video-player');
     const iframe = document.getElementById('yt-iframe');
-    const mTitle = document.getElementById('modal-title');
-    const mChannel = document.getElementById('modal-channel');
 
-    if (modal && iframe) {
-        mTitle.textContent = title;
-        mChannel.textContent = 'Saluran: ' + channel;
+    if (modal && localPlayer) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-channel').textContent = 'Artis: ' + artist;
 
-        // Memasukkan ID video ke URL embed
-        iframe.src = `https://www.youtube.com/embed/${id}?autoplay=1&rel=0`;
-
-        // Menampilkan modal
-        modal.classList.add('open');
-
-        // Alert sukses (jika ada fungsinya)
-        if (typeof showAlert === 'function') {
-            showAlert('success', 'Video Dibuka', `"${title}" siap ditonton!`);
+        // Sembunyikan iframe jika sebelumnya dipakai
+        if (iframe) {
+            iframe.style.display = 'none';
+            iframe.src = '';
         }
+
+        localPlayer.style.display = 'block';
+        localPlayer.src = path;
+
+        modal.classList.add('open');
+        modal.style.display = 'flex'; // Paksa tampil flex
+
+        localPlayer.load(); // Refresh player
+        localPlayer.play().catch(e => {
+            console.error("Gagal putar video:", e);
+            showAlert('error', 'Gagal Play', 'Pastikan file video sudah di dalam folder proyek.');
+        });
+
+        showAlert('success', 'Video Dimulai', `Memutar "${title}"`);
     }
 }
 
 function closeVideoModal() {
     const modal = document.getElementById('video-modal');
+    const localPlayer = document.getElementById('local-video-player');
     const iframe = document.getElementById('yt-iframe');
 
     if (modal) {
         modal.classList.remove('open');
-        iframe.src = ''; // Penting: supaya suara video berhenti saat ditutup
+        modal.style.display = 'none';
+        if (localPlayer) {
+            localPlayer.pause();
+            localPlayer.src = '';
+        }
+        if (iframe) iframe.src = '';
+        showAlert('info', 'Video Ditutup', 'Kembali ke menu');
     }
-}
-
-function closeVideoModal() {
-    const iframe = document.getElementById('yt-iframe');
-    const videoModal = document.getElementById('video-modal');
-
-    if (iframe) iframe.src = ''; // Stop video saat modal ditutup
-
-    if (videoModal) {
-        videoModal.classList.remove('open');
-        videoModal.style.display = 'none';
-    }
-}
-
-function closeVideoModal() {
-    const iframe = document.getElementById('yt-iframe');
-    if (iframe) iframe.src = '';
-    document.getElementById('video-modal').classList.remove('open');
-    showAlert('info', 'Video Ditutup', 'Player YouTube dimatikan');
 }
 
 function openImg(imgSrc, title, desc) {
     const modal = document.getElementById('img-modal');
-    const modalIcon = document.getElementById('img-modal-icon');
+    const modalContent = document.getElementById('img-modal-content');
     const modalTitle = document.getElementById('img-modal-title');
     const modalDesc = document.getElementById('img-modal-desc');
 
-    // Ganti emoji/icon dengan tag img
-    modalIcon.innerHTML = `<img src="${imgSrc}" style="width:100%; border-radius:12px;">`;
-    modalTitle.innerText = title;
-    modalDesc.innerText = desc;
-
-    modal.classList.add('active');
+    if (modal && modalContent) {
+        modalContent.innerHTML = `<img src="${imgSrc}" style="width:100%; height:100%; object-fit:cover; border-radius:12px;">`;
+        modalTitle.innerText = title;
+        modalDesc.innerText = desc;
+        modal.classList.add('active');
+        modal.style.display = 'flex';
+    }
 }
 
 function closeImgModal() {
-    document.getElementById('img-modal').classList.remove('open');
-    showAlert('info', 'Galeri Ditutup', 'Kembali ke galeri foto');
+    const modal = document.getElementById('img-modal');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.style.display = 'none';
+        showAlert('info', 'Galeri Ditutup', 'Kembali ke galeri foto');
+    }
 }
 
 function handleModalBgClick(event, modalId) {
@@ -332,6 +323,10 @@ window.onload = () => {
 
     const firstTrack = document.getElementById('tc0');
     if (firstTrack) firstTrack.classList.add('playing');
+
+    // Sembunyikan panel video & gallery di awal secara eksplisit
+    document.getElementById('panel-video').style.display = 'none';
+    document.getElementById('panel-gallery').style.display = 'none';
 
     setTimeout(() => showAlert('success', 'Selamat Datang!', 'MediaHub siap digunakan 🎉'), 600);
 };
